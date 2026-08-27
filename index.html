@@ -1,0 +1,315 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Part of the Remainder — Fractions Heuristics</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;700&family=Inter:wght@400;500;600&family=IBM+Plex+Mono:wght@500;600&display=swap" rel="stylesheet" />
+<style>
+:root {
+  --pasture: #eef3e4;
+  --pasture-deep: #dbe6c8;
+  --fence: #a98f6b;
+  --fence-dark: #7c684c;
+  --paper: #fdfbf4;
+  --ink: #2b2f26;
+  --ink-soft: #5c6353;
+  --tick-green: #2f7d4f;
+  --tick-green-soft: #e2efe6;
+  --cross-red: #c0392b;
+  --cross-red-soft: #f9e5e2;
+  --amber: #c98a2c;
+  --amber-light: #ffedc2; 
+  --amber-locked: #ffe08a; 
+  --grey-spent: #d1d5db;
+  --line: #e2ddcd;
+  --radius: 12px;
+  --font-display: 'Baloo 2', system-ui, sans-serif;
+  --font-body: 'Inter', system-ui, sans-serif;
+  --font-mono: 'IBM Plex Mono', ui-monospace, monospace;
+}
+
+* { box-sizing: border-box; }
+html, body { margin: 0; padding: 0; background: var(--pasture); color: var(--ink); font-family: var(--font-body); font-size: 18px; line-height: 1.4; -webkit-tap-highlight-color: transparent; }
+
+.page { max-width: 1000px; margin: 0 auto; padding: 10px 14px 80px; position: relative; }
+
+/* Header & Tabs */
+.site-header { text-align: center; padding-bottom: 10px; }
+.brand { font-family: var(--font-display); font-weight: 700; font-size: clamp(28px, 5vw, 40px); margin: 0; color: var(--fence-dark); line-height: 1.2; }
+
+.tabs { display: flex; gap: 8px; justify-content: center; margin-bottom: 15px; flex-wrap: wrap; }
+.tab-btn { 
+    font-family: var(--font-display); font-size: 18px; padding: 6px 24px; 
+    border-radius: var(--radius) var(--radius) 0 0; border: 2px solid var(--line); 
+    border-bottom: none; background: var(--pasture-deep); cursor: pointer; color: var(--ink-soft);
+    min-height: 44px;
+}
+.tab-btn.active { background: var(--paper); color: var(--ink); font-weight: 700; border-color: var(--amber); }
+
+/* Admin Row */
+.admin-row { display: flex; align-items: center; justify-content: center; gap: 20px; margin-bottom: 15px; flex-wrap: wrap; font-size: 16px; font-weight: 600; }
+.demo-toggle-wrap { display: inline-flex; align-items: center; gap: 10px; cursor: pointer; background: var(--pasture-deep); padding: 8px 16px; border-radius: 20px; }
+.demo-toggle-wrap input { width: 20px; height: 20px; cursor: pointer; }
+
+/* Cards */
+.card { background: var(--paper); border: 1px solid var(--line); border-radius: var(--radius); padding: 20px; box-shadow: 0 4px 10px rgba(0,0,0,0.05); margin-bottom: 20px; }
+.problem-card { border-left: 10px solid var(--amber); }
+.problem-text { margin: 0; font-size: clamp(18px, 2.5vw, 22px); color: var(--ink); }
+
+/* The Model Bar */
+.model-section { display: flex; flex-direction: column; gap: 10px; margin-bottom: 30px; }
+.bar-container { 
+    position: relative; width: 100%; height: 80px; background: #fff; 
+    border: 3px solid var(--fence-dark); border-radius: 6px; 
+    display: flex; overflow: hidden; 
+}
+.bar-segment { 
+    height: 100%; border-right: 1px solid rgba(0,0,0,0.1); 
+    transition: width 0.8s ease, background-color 0.4s ease; 
+    display: flex; align-items: center; justify-content: center;
+    position: relative;
+}
+.bar-segment:last-child { border-right: none; }
+.segment-label { 
+    position: absolute; top: 100%; left: 50%; transform: translateX(-50%); 
+    font-size: 12px; font-weight: 700; color: var(--fence-dark); white-space: nowrap; margin-top: 4px;
+}
+.segment-spent { background-color: var(--grey-spent) !important; color: #777; }
+.segment-active { background-color: var(--amber-light); }
+.segment-highlight { background-color: var(--amber); color: white; font-weight: 700; }
+.segment-remainder { background-color: var(--tick-green-soft); border: 2px solid var(--tick-green); z-index: 2; }
+
+/* The "Re-slice" Divider Logic */
+.remainder-group { display: flex; height: 100%; position: relative; transition: all 0.8s ease; }
+.reslice-divider { 
+    position: absolute; top: 0; bottom: 0; width: 3px; background: var(--amber); 
+    z-index: 10; transition: left 0.8s ease; 
+}
+
+/* Fractions Readout */
+.readout-panel { text-align: center; font-family: var(--font-display); font-size: 20px; color: var(--fence-dark); margin-top: 10px; }
+.fraction-box { display: inline-block; padding: 4px 12px; border-radius: 8px; background: var(--pasture-deep); font-family: var(--font-mono); margin: 0 5px; }
+
+/* Misconception Question */
+.misconception-card { background: var(--amber-light); border: 3px solid var(--amber); text-align: center; }
+.btn-choice { 
+    background: #fff; border: 2px solid var(--amber); padding: 12px 20px; 
+    border-radius: var(--radius); cursor: pointer; font-family: var(--font-body); 
+    font-weight: 700; margin: 10px; transition: all 0.2s; min-height: 44px;
+}
+.btn-choice:hover { background: var(--amber); color: white; }
+
+/* Controls */
+.controls-row { display: flex; justify-content: center; gap: 15px; margin-top: 20px; min-height: 60px; }
+.btn { 
+    font-family: var(--font-body); font-weight: 700; font-size: 18px; padding: 8px 24px; 
+    border-radius: 12px; border: none; cursor: pointer; min-height: 44px; 
+    display: inline-flex; align-items: center; justify-content: center; transition: transform 0.1s;
+}
+.btn:active { transform: scale(0.96); }
+.btn-primary { background: var(--fence-dark); color: #fff; }
+.btn-ghost { background: #fff; border: 2px solid var(--line); color: var(--ink-soft); }
+.btn-danger { color: var(--cross-red); border: 2px solid var(--cross-red); background: #fff; }
+.btn-check { font-size: 14px; margin-left: 8px; background: var(--amber); color: white; padding: 4px 12px; border-radius: 8px; }
+
+/* Solve Panel */
+.solve-step { margin-bottom: 20px; padding-bottom: 20px; border-bottom: 1px solid var(--line); animation: fadeIn 0.5s ease; }
+.solve-step:last-child { border-bottom: none; }
+.solve-row { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; margin-top: 10px; }
+.input-num { 
+    font-family: var(--font-mono); font-size: 22px; width: 140px; padding: 8px; 
+    border: 2px solid var(--line); border-radius: 8px; text-align: center; 
+}
+.input-num:disabled { background: var(--tick-green-soft); border-color: var(--tick-green); color: var(--ink); opacity: 1; }
+
+.skip-link { font-size: 12px; color: var(--ink-soft); text-decoration: underline; cursor: pointer; opacity: 0.6; margin-left: 10px; }
+.skip-link:hover { opacity: 1; }
+
+/* Feedback */
+.feedback-panel { 
+    padding: 12px 18px; border-radius: 8px; font-size: 16px; font-weight: 700; 
+    display: flex; align-items: center; justify-content: space-between; gap: 15px; 
+    margin-top: 10px; border: 2px solid var(--cross-red); background: var(--cross-red-soft); color: var(--cross-red);
+    box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+}
+
+.celebrate { 
+    text-align: center; padding: 40px; border: 6px solid var(--tick-green); 
+    border-radius: var(--radius); background: #fff; margin-top: 30px; 
+}
+
+.hidden { display: none !important; }
+@keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+
+@media (max-width: 800px) {
+  .solve-row { flex-direction: column; align-items: flex-start; }
+  .input-num { width: 100%; }
+}
+</style>
+</head>
+<body>
+
+<div class="page">
+    <header class="site-header">
+        <h1 class="brand">Part of the Remainder</h1>
+    </header>
+
+    <div class="tabs" id="tabBar"></div>
+
+    <div class="admin-row">
+        <label class="demo-toggle-wrap">
+            <input type="checkbox" id="teacherToggle"> Teacher Mode
+        </label>
+        <button class="btn btn-ghost btn-danger" id="resetBtn">Reset Problem</button>
+    </div>
+
+    <section class="card problem-card">
+        <p class="problem-text" id="questionText"></p>
+    </section>
+
+    <section class="model-section">
+        <div class="bar-container" id="barContainer"></div>
+        <div class="readout-panel" id="readoutPanel"></div>
+    </section>
+
+    <section id="interactionArea"></section>
+
+    <section id="solvePanel" class="card hidden">
+        <h2 class="brand" style="font-size: 28px;">Solve the Problem</h2>
+        <div id="stepsContainer"></div>
+    </section>
+
+    <section id="celebration" class="celebrate hidden"></section>
+</div>
+
+<script>
+(function() {
+    const CONFIG = [
+        {
+            id: "r1", tabLabel: "R1", storageKey: "rem_r1_v1", unit: "$", personName: "Raju",
+            questionText: "<strong>Raju</strong> had some money. He spent <strong>1/3</strong> of it on a <strong>book</strong>. He then spent <strong>2/5 of the remainder</strong> on a <strong>bag</strong>. He had <strong>$36</strong> left. How much money did he have at first?",
+            stages: [ {n: 1, d: 3, spentOn: "book"}, {n: 2, d: 5, spentOn: "bag"} ],
+            totalUnits: 15, leftUnits: 6, leftAmount: 36, answer: 90, answerLabel: "dollars at first",
+            checkForwards: "Check: $90 - $30 (book) = $60. 2/5 of $60 = $24 (bag). $60 - $24 = $36 left. Correct!"
+        },
+        {
+            id: "r2", tabLabel: "R2", storageKey: "rem_r2_v1", unit: "g", personName: "Mrs Lim",
+            questionText: "<strong>Mrs Lim</strong> had some flour. She used <strong>1/4</strong> of it to bake <strong>bread</strong>. She then used <strong>1/3 of the remainder</strong> to bake <strong>cakes</strong>. She had <strong>900 g</strong> of flour left. How much flour did she have at first?",
+            stages: [ {n: 1, d: 4, spentOn: "bread"}, {n: 1, d: 3, spentOn: "cakes"} ],
+            totalUnits: 12, leftUnits: 6, leftAmount: 900, answer: 1800, answerLabel: "grams at first",
+            checkForwards: "Check: 1800g - 450g (bread) = 1350g. 1/3 of 1350g = 450g (cakes). 1350g - 450g = 900g left. Correct!"
+        },
+        {
+            id: "r3", tabLabel: "R3", storageKey: "rem_r3_v1", unit: "marbles", personName: "Sam",
+            questionText: "<strong>Sam</strong> had some marbles. He gave <strong>1/2</strong> of them to <strong>Ahmad</strong>. He gave <strong>1/3 of the remainder</strong> to <strong>Bala</strong>. He then gave <strong>1/4 of what was left</strong> to <strong>Chen</strong>. He had <strong>30 marbles</strong> left. How many marbles did Sam have at first?",
+            stages: [ {n: 1, d: 2, spentOn: "Ahmad"}, {n: 1, d: 3, spentOn: "Bala"}, {n: 1, d: 4, spentOn: "Chen"} ],
+            totalUnits: 12, leftUnits: 3, leftAmount: 30, answer: 120, answerLabel: "marbles at first",
+            checkForwards: "Check: 120 - 60 (Ahmad) = 60. 1/3 of 60 = 20 (Bala). 60 - 20 = 40. 1/4 of 40 = 10 (Chen). 40 - 10 = 30 left. Correct!"
+        }
+    ];
+
+    let currentProb = CONFIG[0];
+    let state = null;
+
+    const el = {
+        tabs: document.getElementById('tabBar'),
+        question: document.getElementById('questionText'),
+        bar: document.getElementById('barContainer'),
+        readout: document.getElementById('readoutPanel'),
+        interaction: document.getElementById('interactionArea'),
+        solvePanel: document.getElementById('solvePanel'),
+        steps: document.getElementById('stepsContainer'),
+        celebration: document.getElementById('celebration'),
+        teacherToggle: document.getElementById('teacherToggle'),
+        resetBtn: document.getElementById('resetBtn')
+    };
+
+    function init() {
+        el.teacherToggle.onchange = (e) => { state.teacherMode = e.target.checked; save(); render(); };
+        el.resetBtn.onclick = reset;
+        loadProblem(CONFIG[0]);
+    }
+
+    function loadProblem(p) {
+        currentProb = p;
+        const saved = localStorage.getItem(p.storageKey);
+        state = saved ? JSON.parse(saved) : getDefaultState();
+        if (el.teacherToggle.checked) state.teacherMode = true;
+        render();
+    }
+
+    function getDefaultState() {
+        return {
+            stageIdx: 0, // 0 = start, 1..N = after cut stage i
+            waitingForCheck: false,
+            solving: false,
+            solvedSteps: [],
+            attempts: {},
+            teacherMode: false
+        };
+    }
+
+    function save() {
+        localStorage.setItem(currentProb.storageKey, JSON.stringify(state));
+    }
+
+    function reset() {
+        if(confirm("Reset progress for this problem?")) {
+            localStorage.removeItem(currentProb.storageKey);
+            loadProblem(currentProb);
+        }
+    }
+
+    function render() {
+        renderTabs();
+        el.question.innerHTML = currentProb.questionText;
+        el.teacherToggle.checked = state.teacherMode;
+        renderBar();
+        renderInteraction();
+        renderSolve();
+    }
+
+    function renderTabs() {
+        el.tabs.innerHTML = "";
+        CONFIG.forEach(p => {
+            const btn = document.createElement('button');
+            btn.className = "tab-btn" + (p.id === currentProb.id ? " active" : "");
+            btn.innerText = p.tabLabel;
+            btn.onclick = () => loadProblem(p);
+            el.tabs.appendChild(btn);
+        });
+    }
+
+    function renderBar() {
+        el.bar.innerHTML = "";
+        const total = currentProb.totalUnits;
+        
+        // Calculate slices
+        // Each segment is 1/total width initially.
+        let spentUnits = 0;
+        let runningUnits = total;
+
+        // Draw segments
+        for (let i = 0; i < total; i++) {
+            const seg = document.createElement('div');
+            seg.className = "bar-segment";
+            seg.style.width = (100 / total) + "%";
+            
+            // Determine segment state
+            let currentSpentMarker = 0;
+            let found = false;
+            for(let s = 0; s < state.stageIdx; s++) {
+                const stage = currentProb.stages[s];
+                const stageUnits = (runningUnits / stage.d) * stage.n;
+                if (i < spentUnits + stageUnits) {
+                    seg.classList.add('segment-spent');
+                    if (i === Math.floor(spentUnits + stageUnits/2)) {
+                        seg.innerHTML = `<span class="segment-label">${stage.spentOn}</span>`;
+                    }
+                    found = true;
+                    break;
+                }
+                spentUnits += stageUnits;
